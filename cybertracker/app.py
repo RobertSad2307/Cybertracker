@@ -4,7 +4,7 @@
 import json, os, sqlite3, socket, sys, threading, urllib.parse, base64, secrets, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PORT = 8010
+PORT = int(os.environ.get("PORT", "8010"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, "progress.db")
 DATA_PATH = os.path.join(HERE, "lessons_db.json")
@@ -35,6 +35,27 @@ def save_auth(user, pw):
     return a
 
 AUTH = load_auth()
+
+def init_auth_from_env():
+    """Если задана переменная окружения CT_PASSWORD — авторизоваться по ней.
+    Нужно на хостингах (Botkeep и т.п.), где нет интерактивной консоли."""
+    global AUTH
+    env_pw = os.environ.get("CT_PASSWORD", "").strip()
+    if not env_pw:
+        return
+    a = load_auth()
+    if a is None:
+        # Пароль ещё не сохранён — создаём запись прямо сейчас
+        AUTH = save_auth("admin", env_pw)
+        print("Пароль установлен из переменной окружения CT_PASSWORD.")
+    else:
+        # Файл уже есть — проверим, совпадает ли CT_PASSWORD с текущим паролем.
+        # Если нет — обновим пароль, чтобы env всегда был источником истины.
+        if check_auth("Basic " + base64.b64encode(b"admin:" + env_pw.encode()).decode()):
+            pass  # пароль уже совпадает
+        else:
+            AUTH = save_auth("admin", env_pw)
+            print("Пароль обновлён из переменной окружения CT_PASSWORD.")
 
 def check_auth(header):
     if not AUTH:
@@ -295,6 +316,7 @@ def setup_auth_interactive():
         print("Пароль не установлен — доступ без авторизации.")
 
 def main():
+    init_auth_from_env()
     setup_auth_interactive()
     print("=" * 56)
     print("  CyberTracker запущен.")
