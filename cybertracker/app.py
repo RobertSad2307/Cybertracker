@@ -1,16 +1,54 @@
 # -*- coding: utf-8 -*-
 """CyberTracker — трекер прогресса по плану кибербезопасности.
 Только стандартная библиотека Python. Порт 8010."""
-import json, os, sqlite3, socket, sys, threading, urllib.parse
+import json, os, sqlite3, socket, sys, threading, urllib.parse, base64, secrets, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8010
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, "progress.db")
 DATA_PATH = os.path.join(HERE, "lessons_db.json")
+AUTH_PATH = os.path.join(HERE, "auth.json")
 
 with open(DATA_PATH, encoding="utf-8") as f:
     LESSONS = json.load(f)
+
+# ---------- auth ----------
+def _hash(pw, salt):
+    return hashlib.sha256((salt + pw).encode("utf-8")).hexdigest()
+
+def load_auth():
+    try:
+        with open(AUTH_PATH, encoding="utf-8") as f:
+            a = json.load(f)
+            if a.get("password_hash") and a.get("salt"):
+                return a
+    except Exception:
+        pass
+    return None
+
+def save_auth(user, pw):
+    salt = secrets.token_hex(16)
+    a = {"user": user, "salt": salt, "password_hash": _hash(pw, salt)}
+    with open(AUTH_PATH, "w", encoding="utf-8") as f:
+        json.dump(a, f, ensure_ascii=False, indent=2)
+    return a
+
+AUTH = load_auth()
+
+def check_auth(header):
+    if not AUTH:
+        return True
+    if not header:
+        return False
+    try:
+        scheme, _, b64 = header.partition(" ")
+        if scheme.lower() != "basic":
+            return False
+        user, _, pw = base64.b64decode(b64).decode("utf-8").partition(":")
+    except Exception:
+        return False
+    return user == AUTH["user"] and _hash(pw, AUTH["salt"]) == AUTH["password_hash"]
 
 # ---------- storage ----------
 _lock = threading.Lock()
@@ -132,6 +170,15 @@ class H(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         route = u.path
 
+        if not check_auth(self.headers.get("Authorization")):
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="CyberTracker"')
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            msg = "Требуется пароль.\n" if AUTH else ""
+            self.end_headers()
+            self.wfile.write(msg.encode("utf-8"))
+            return
+
         if route in ("/", "/index.html"):
             self.send_file(os.path.join(HERE, "index.html"), "text/html; charset=utf-8")
         elif route == "/api/lessons":
@@ -230,11 +277,31 @@ class H(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+def setup_auth_interactive():
+    global AUTH
+    if AUTH:
+        return
+    print("Первый запуск. Задай пароль для доступа (логин: admin).")
+    print("Оставь пустым, чтобы работать без пароля (только локально).\n")
+    try:
+        pw = input("Пароль (не отображается при вводе): ").strip()
+        pw2 = input("Повтори пароль: ").strip()
+    except Exception:
+        pw = pw2 = ""
+    if pw and pw == pw2:
+        AUTH = save_auth("admin", pw)
+        print("Пароль установлен. Логин: admin")
+    else:
+        print("Пароль не установлен — доступ без авторизации.")
+
 def main():
+    setup_auth_interactive()
     print("=" * 56)
     print("  CyberTracker запущен.")
     print("  На этом ПК:      http://localhost:%d" % PORT)
     print("  С телефона:       http://%s:%d" % (lan_ip(), PORT))
+    if AUTH:
+        print("  Логин: admin (пароль при вводе)")
     print("  Остановить: закрой это окно или Ctrl+C")
     print("=" * 56)
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), H)

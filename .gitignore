@@ -12,3 +12,6 @@ server.log
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Секреты и приватные данные
+auth.json
