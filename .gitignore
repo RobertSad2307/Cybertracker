@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Прогресс и локальные данные
+progress.db
+*.db
+server.log
+
+# ОС
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1B2A4A">
+<title>CyberTracker</title>
+<style>
+:root{--navy:#1B2A4A;--blue:#2E6FB7;--teal:#0E7C7B;--amber:#D9822B;--green:#3E7C4F;--bg:#0f1524;--card:#182236;--card2:#1f2b45;--txt:#e8edf7;--mut:#9fb0cc;--line:#2a3a5c;--red:#c0523f;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;padding-bottom:50px}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(100deg,var(--navy),#22345c);padding:12px 14px;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.hrow{max-width:960px;margin:0 auto}
+.logo{font-weight:800;font-size:18px;letter-spacing:.5px}.logo b{color:var(--amber)}
+.sub{color:var(--mut);font-size:12px}
+.tabs{display:flex;gap:6px;max-width:960px;margin:10px auto 0;flex-wrap:wrap}
+.tab{flex:1;min-width:78px;text-align:center;padding:9px 6px;border-radius:9px;background:var(--card2);color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent}
+.tab.on{background:var(--blue);color:#fff;border-color:#4d8bd6}
+main{max-width:960px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.mod-head{display:flex;align-items:center;gap:10px;margin:18px 2px 8px}
+.mod-head h2{font-size:14px;margin:0;color:var(--mut);text-transform:uppercase;letter-spacing:1px;flex:none}
+.mod-head .bar{flex:1}.mod-head .pc{color:var(--mut);font-size:12px;flex:none;width:40px;text-align:right}
+.bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--green));width:0;transition:width .5s}
+.lesson{display:flex;align-items:center;gap:12px;cursor:pointer}
+.lesson:active{background:var(--card2)}
+.ring{width:52px;height:52px;flex:none}
+.ltitle{font-weight:700;font-size:15px}
+.lmeta{color:var(--mut);font-size:12px;margin-top:2px}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;margin-right:6px}
+.pill.q{background:rgba(46,111,183,.2);color:#8fbcf0}.pill.p{background:rgba(62,124,79,.2);color:#8fd39a}.pill.pts{background:rgba(217,130,43,.2);color:#f0b070}
+.back{color:#8fbcf0;font-weight:700;cursor:pointer;margin-bottom:10px;display:inline-block}
+h1.lt{font-size:20px;margin:4px 0 2px}.goal{color:var(--mut);font-size:13px;margin-bottom:8px}
+.seg{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.seg .s{padding:8px 12px;border-radius:9px;background:var(--card2);color:var(--mut);font-size:13px;font-weight:600;cursor:pointer}
+.seg .s.on{background:var(--teal);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border:1px solid var(--line);padding:7px 9px;vertical-align:top;text-align:left}
+th{background:var(--navy);color:#cdd8ee}
+.mono{font-family:Consolas,Menlo,monospace;color:#a8d0ff;font-size:12.5px;word-break:break-word}
+.qbox{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.qtext{font-weight:600;margin-bottom:10px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{flex:1;min-width:90px;text-align:center;padding:11px;border-radius:10px;background:var(--navy);cursor:pointer;font-weight:700;font-size:14px;border:1px solid var(--line);user-select:none}
+.opt.sel{outline:2px solid var(--blue)}
+.btn{display:inline-block;padding:12px 18px;border-radius:11px;background:var(--blue);color:#fff;font-weight:800;cursor:pointer;border:none;font-size:15px;margin:8px 6px 0 0}
+.btn.g{background:var(--green)}.btn.ghost{background:var(--card2);color:var(--mut)}
+.score-big{font-size:34px;font-weight:900;text-align:center;margin:6px 0}
+.checkline{display:flex;align-items:flex-start;gap:10px;padding:10px;border-bottom:1px solid var(--line)}
+.checkline:last-child{border-bottom:none}
+.cbox{width:26px;height:26px;flex:none;border:2px solid var(--line);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:16px}
+.cbox.on{background:var(--green);border-color:var(--green)}.cbox.on::after{content:"✓"}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.stat{background:var(--card2);border-radius:12px;padding:12px;text-align:center}
+.stat .n{font-size:22px;font-weight:900;color:var(--amber)}.stat .l{font-size:11px;color:var(--mut);text-transform:uppercase}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--green);color:#fff;padding:11px 20px;border-radius:11px;font-weight:700;transition:transform .3s;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.foot{color:var(--mut);font-size:12px;text-align:center;padding:16px}
+a{color:#8fbcf0}.hide{display:none}textarea{resize:vertical}
+@media(max-width:520px){.ltitle{font-size:14px}.tab{font-size:12px;min-width:64px;padding:8px 4px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow"><div><div class="logo">Cyber<b>Tracker</b></div><div class="sub" id="subline">16 уроков · 3 модуля</div></div></div>
+  <div class="tabs">
+    <div class="tab on" data-v="home" onclick="go('home')">📚 Уроки</div>
+    <div class="tab" data-v="stats" onclick="go('stats')">📊 Прогресс</div>
+    <div class="tab" data-v="typing" onclick="go('typing')">⌨️ Печать</div>
+    <div class="tab" data-v="about" onclick="go('about')">ℹ️ Как</div>
+  </div>
+</header>
+<main>
+  <section id="v-home"><div id="modules"></div></section>
+  <section id="v-lesson" class="hide">
+    <span class="back" onclick="go('home')">← К списку уроков</span>
+    <div class="card"><div class="lmeta" id="d-mod"></div><h1 class="lt" id="d-title"></h1>
+      <div class="goal" id="d-goal"></div><div class="lmeta" id="d-time"></div><div class="seg" id="d-seg"></div></div>
+    <div id="d-body"></div>
+  </section>
+  <section id="v-stats" class="hide">
+    <div class="card"><div class="stat-grid" id="statgrid"></div></div>
+    <div class="card"><h3 style="margin-top:0">Прогресс по модулям</h3><div id="modprog"></div></div>
+    <div class="card" style="text-align:center"><span class="btn ghost" onclick="resetAll()">Сбросить весь прогресс</span></div>
+  </section>
+  <section id="v-typing" class="hide">
+    <div class="card"><h3 style="margin-top:0">⌨️ Тренажёр слепой печати</h3>
+      <p class="goal">Цель по плану: 60+ WPM. Печатай команды точно — точность ≥90% = +2 балла.</p>
+      <div class="qbox"><div class="lmeta">Повтори текст (не подглядывай):</div>
+        <div class="mono" id="tp-target" style="margin:8px 0;padding:10px;background:var(--navy);border-radius:8px;white-space:pre-wrap"></div>
+        <textarea id="tp-input" style="width:100%;min-height:90px;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:Consolas,monospace;font-size:14px" placeholder="Начни печатать..." oninput="tpCheck()"></textarea>
+        <div class="lmeta" id="tp-live" style="margin-top:6px"></div></div>
+      <span class="btn" onclick="tpSubmit()">Засчитать (+2)</span><span class="btn ghost" onclick="tpNew()">Другой текст</span></div>
+  </section>
+  <section id="v-about" class="hide">
+    <div class="card"><h3 style="margin-top:0">Как пользоваться</h3>
+      <p><b>Уроки:</b> вкладки «Темы», «Шпаргалка», «Практика», «Тест», «Ресурсы».</p>
+      <p><b>Тест:</b> Верно / Частично / Неверно → «Проверить». Точный ответ = +10 б, покажу эталон и разбор.</p>
+      <p><b>Практика:</b> выполняй реально и ставь галочку — +5 б.</p>
+      <p><b>С телефона:</b> та же Wi-Fi → <a id="lanurl" href="#">ссылка</a>. Прогресс общий (progress.db на ПК).</p></div>
+    <div class="card"><h3 style="margin-top:0">Правила</h3>
+      <p>🔒 Атаки — только в своей лаборатории.<br>🔄 Повторение: 1д→3д→неделя→месяц.<br>📉 Провалил тест = на повторение.<br>✍️ Печать — ежедневно.</p></div>
+  </section>
+</main>
+<div id="toast"></div>
+<div class="foot">CyberTracker · прогресс хранится локально</div>
+<script>
+let cur=null, seg="topics", answers={};
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const MODN={1:"Модуль 1 · Фундамент",2:"Модуль 2 · Инфраструктура и защита",3:"Модуль 3 · Профессионализация"};
+async function api(p){const r=await fetch(p);return r.json();}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+function go(v){
+  $$(".tab").forEach(t=>t.classList.toggle("on",t.dataset.v===v));
+  ["home","stats","typing","about","lesson"].forEach(s=>$("#v-"+s).classList.add("hide"));
+  $("#v-"+v).classList.remove("hide");
+  if(v==="home")loadHome(); if(v==="stats")loadStats(); if(v==="typing")tpNew();
+}
+async function loadHome(){
+  const L=await api("/api/lessons"); const box=$("#modules"); box.innerHTML="";
+  for(const m of [1,2,3]){
+    const ls=L.filter(l=>l.module===m);
+    const mp=Math.round(ls.reduce((a,l)=>a+l.pct_quiz,0)/ls.length)||0;
+    const h=document.createElement("div");h.className="mod-head";
+    h.innerHTML=`<h2>${MODN[m]}</h2><div class="bar"><i style="width:${mp}%"></i></div><div class="pc">${mp}%</div>`;
+    box.appendChild(h); ls.forEach(l=>box.appendChild(card(l)));
+  }
+}
+function ring(pct){const r=22,c=2*Math.PI*r,off=c*(1-pct/100);
+  const col=pct>=80?"#3E7C4F":pct>=40?"#D9822B":"#2E6FB7";
+  return `<svg class="ring" viewBox="0 0 52 52"><circle cx=26 cy=26 r=${r} fill=none stroke="#1f2b45" stroke-width=5/><circle cx=26 cy=26 r=${r} fill=none stroke="${col}" stroke-width=5 stroke-linecap=round stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 26 26)"/><text x=26 y=31 text-anchor=middle fill="#e8edf7" font-size=13 font-weight=800>${pct}%</text></svg>`;}
+function card(l){const d=document.createElement("div");d.className="card lesson";d.onclick=()=>openLesson(l.id);
+  d.innerHTML=ring(l.pct_quiz)+`<div style="flex:1"><div class="ltitle">${esc(l.title)}</div>
+  <div class="lmeta"><span class="pill q">тест ${l.correct_once}/${l.nq}</span><span class="pill p">практика ${l.practice_done}/${l.practice_total}</span><span class="pill pts">+${l.points} б</span></div>
+  <div class="lmeta" style="margin-top:3px">⏱ ${esc(l.time||"")}</div></div>`;return d;}
+async function openLesson(id){
+  const L=await api("/api/lesson?id="+id); cur=L; seg="topics"; answers={};
+  $("#d-mod").textContent=L.module_name+" · Урок "+L.id; $("#d-title").textContent=L.title;
+  $("#d-goal").innerHTML="<b>Цель:</b> "+esc(L.goal); $("#d-time").textContent="⏱ "+esc(L.time||"");
+  renderSeg(); renderBody(); go("lesson");
+}
+function renderSeg(){const t=[["topics","📖 Темы"],["cheat","🔧 Шпаргалка"],["practice","🛠 Практика"],["quiz","📝 Тест"],["res","📚 Ресурсы"]];
+  $("#d-seg").innerHTML=t.map(([k,n])=>`<div class="s ${seg===k?'on':''}" onclick="setSeg('${k}')">${n}</div>`).join("");}
+function setSeg(k){seg=k;renderSeg();renderBody();}
+function renderBody(){const b=$("#d-body");b.innerHTML="";
+  if(seg==="topics")b.innerHTML=`<div class="card"><table><tr><th style="width:34%">Тема</th><th>Содержание (конспект)</th></tr>${cur.topics.map(t=>`<tr><td><b>${esc(t[0])}</b></td><td>${esc(t[1])}</td></tr>`).join("")}</table></div>`;
+  else if(seg==="cheat")b.innerHTML=`<div class="card"><table><tr><th style="width:34%">Что нужно</th><th>Команды / инструменты</th></tr>${cur.cheatsheet.map(t=>`<tr><td><b>${esc(t[0])}</b></td><td class="mono">${esc(t[1])}</td></tr>`).join("")}</table></div>`;
+  else if(seg==="practice"){b.innerHTML=`<div class="card"><h3 style="margin-top:0">Практика — выполняй реально, отмечай (+5 б)</h3>`+cur.practice.map((p,i)=>`<div class="checkline"><div class="cbox ${p._done?'on':''}" onclick="toggleP(${i},this)"></div><div>${esc(p)}</div></div>`).join("")+`</div>`;}
+  else if(seg==="quiz"){b.innerHTML=`<div class="card"><div class="lmeta">Верно / Частично / Неверно → «Проверить». Точный ответ = +10 б.</div><div id="qlist"></div><span class="btn g" onclick="submitQuiz()">Проверить тест</span><span class="btn ghost" onclick="resetQuiz()">Заново</span></div><div id="qres"></div>`;
+    $("#qlist").innerHTML=cur.quiz.map((q,i)=>`<div class="qbox"><div class="qtext">${i+1}. ${esc(q.statement)}</div><div class="opts">
+      <div class="opt" onclick="pick(${i},'y',this)">Верно</div><div class="opt" onclick="pick(${i},'p',this)">Частично</div><div class="opt" onclick="pick(${i},'n',this)">Неверно</div></div></div>`).join("");}
+  else if(seg==="res")b.innerHTML=`<div class="card"><h3 style="margin-top:0">Ресурсы и литература</h3><ul>${cur.resources.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`;
+}
+function pick(i,k,el){answers[i]=k;el.parentElement.querySelectorAll(".opt").forEach(o=>o.classList.remove("sel"));el.classList.add("sel");}
+async function toggleP(i,el){await api("/api/practice?id="+cur.id+"&idx="+i);el.classList.toggle("on");loadHome();}
+async function submitQuiz(){
+  const astr=cur.quiz.map((_,i)=>answers[i]||"-").join("");
+  const r=await api("/api/submit?id="+cur.id+"&a="+encodeURIComponent(astr));
+  const ok=r.results.filter(x=>x.correct).length;
+  $("#qres").innerHTML=`<div class="card"><div class="score-big">${ok}/${cur.quiz.length}</div><div class="lmeta" style="text-align:center">+${r.earned} баллов</div><div class="bar" style="margin:10px 0"><i style="width:${Math.round(100*ok/cur.quiz.length)}%"></i></div></div>`+
+    r.results.map(x=>`<div class="qbox"><div class="qtext">${x.correct?"✅":"❌"} ${x.i+1}. ${esc(cur.quiz[x.i].statement)}</div><div class="lmeta"><b>Эталон: ${esc(x.verdict)}.</b> ${esc(x.explanation)}</div></div>`).join("");
+  $("#qlist").innerHTML=""; loadHome(); window.scrollTo({top:0});
+}
+function resetQuiz(){answers={};renderBody();}
+async function loadStats(){
+  const L=await api("/api/lessons");
+  const tot=L.reduce((a,l)=>a+l.points,0),cd=L.reduce((a,l)=>a+l.correct_once,0),qa=L.reduce((a,l)=>a+l.nq,0);
+  const pd=L.reduce((a,l)=>a+l.practice_done,0),pa=L.reduce((a,l)=>a+l.practice_total,0),ps=L.filter(l=>l.pct_quiz>=80).length;
+  $("#statgrid").innerHTML=`<div class="stat"><div class="n">${tot}</div><div class="l">баллы</div></div><div class="stat"><div class="n">${cd}/${qa}</div><div class="l">верно</div></div><div class="stat"><div class="n">${pd}/${pa}</div><div class="l">практика</div></div><div class="stat"><div class="n">${ps}/16</div><div class="l">сдано ≥80%</div></div>`;
+  $("#modprog").innerHTML=[1,2,3].map(m=>{const ls=L.filter(l=>l.module===m);const pc=Math.round(ls.reduce((a,l)=>a+l.pct_quiz,0)/ls.length)||0;
+    return `<div style="margin:10px 0"><div class="lmeta">${MODN[m]} — ${pc}%</div><div class="bar"><i style="width:${pc}%"></i></div></div>`;}).join("");
+}
+async function resetAll(){if(confirm("Сбросить ВЕСЬ прогресс? Необратимо.")){await api("/api/reset");toast("Сброшено");loadHome();}}
+const TP=["sudo systemctl restart ssh && journalctl -u ssh -f | grep 'Failed password'","nmap -sV -sC -p- --min-rate 1000 192.168.1.0/24 -oN scan.txt","grep -rE '([0-9]{1,3}\\.){3}[0-9]{1,3}' /var/log/auth.log | sort | uniq -c","curl -s -H 'Origin: http://evil.com' -D - https://site.ru/api | grep -i access-control","ssh-keygen -t ed25519 -C 'student@lab' && ssh-copy-id user@10.10.10.5","openssl s_client -connect site.ru:443 -servername site.ru | openssl x509 -noout -text","hashcat -m 1000 -a 0 ntlm.txt rockyou.txt --force"];
+let tpStart=null;
+function tpNew(){const t=TP[Math.floor(Math.random()*TP.length)];tpStart=null;$("#tp-target").textContent=t;$("#tp-input").value="";$("#tp-live").textContent="";}
+function tpCheck(){const t=$("#tp-target").textContent,v=$("#tp-input").value;let ok=0;for(let i=0;i<v.length&&i<t.length;i++)if(v[i]===t[i])ok++;
+  $("#tp-live").textContent=`совпало: ${ok}/${t.length}`;if(!tpStart&&v.length)tpStart=Date.now();}
+async function tpSubmit(){const t=$("#tp-target").textContent,v=$("#tp-input").value;if(v.trim().length<10){toast("Набери текст");return;}
+  let ok=0;for(let i=0;i<t.length;i++)if(v[i]===t[i])ok++;if(ok/t.length<0.9){toast(`Точность ${(100*ok/t.length).toFixed(0)}% — нужно ≥90%`);return;}
+  const mins=(Date.now()-tpStart)/60000||0.0001,wpm=Math.round((t.length/5)/mins);
+  await api("/api/typing?wpm="+wpm+"&chars="+t.length);toast(`+2 балла · ${wpm} WPM`);tpNew();loadHome();}
+api("/api/lan").then(d=>{const a=$("#lanurl");if(a){a.href=d.url;a.textContent=d.url;$("#subline").textContent="телефон: "+d.url;}});
+loadHome();
+</script>
+</body>
+</html>
