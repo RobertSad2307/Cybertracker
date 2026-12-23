@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#1B2A4A">
-<title>CyberTracker</title>
+<title>CyberTracker v2</title>
 <style>
 :root{--navy:#1B2A4A;--blue:#2E6FB7;--teal:#0E7C7B;--amber:#D9822B;--green:#3E7C4F;--bg:#0f1524;--card:#182236;--card2:#1f2b45;--txt:#e8edf7;--mut:#9fb0cc;--line:#2a3a5c;--red:#c0523f;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -104,7 +104,7 @@ a{color:#8fbcf0}.hide{display:none}textarea{resize:vertical}
   </section>
 </main>
 <div id="toast"></div>
-<div class="foot">CyberTracker · прогресс хранится локально</div>
+<div class="foot">CyberTracker v2 · прогресс на ПК · учебник встроен</div>
 <script>
 let cur=null, seg="topics", answers={};
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
@@ -213,6 +213,8 @@ async function tpSubmit(){const t=$("#tp-target").textContent,v=$("#tp-input").v
   await api("/api/typing?wpm="+wpm+"&chars="+t.length);toast(`+2 балла · ${wpm} WPM`);tpNew();loadHome();}
 api("/api/lan").then(d=>{const a=$("#lanurl");if(a){a.href=d.url;a.textContent=d.url;$("#subline").textContent="телефон: "+d.url;}});
 loadHome();
+// Принудительное обновление, если открыта старая версия
+if(location.protocol==='http:'&&location.search.indexOf('v=2')===-1){location.replace(location.pathname+'?v=2'+location.search);}
 </script>
 </body>
 </html>
