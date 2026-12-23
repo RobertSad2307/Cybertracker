@@ -141,17 +141,39 @@ async function openLesson(id){
   $("#d-goal").innerHTML="<b>Цель:</b> "+esc(L.goal); $("#d-time").textContent="⏱ "+esc(L.time||"");
   renderSeg(); renderBody(); go("lesson");
 }
-function renderSeg(){const t=[["topics","📖 Темы"],["cheat","🔧 Шпаргалка"],["practice","🛠 Практика"],["quiz","📝 Тест"],["res","📚 Ресурсы"]];
+function renderSeg(){const t=[["topics","📖 Темы"],["material","📚 Учебник"],["cheat","🔧 Шпаргалка"],["practice","🛠 Практика"],["quiz","📝 Тест"],["res","🔗 Ресурсы"]];
   $("#d-seg").innerHTML=t.map(([k,n])=>`<div class="s ${seg===k?'on':''}" onclick="setSeg('${k}')">${n}</div>`).join("");}
 function setSeg(k){seg=k;renderSeg();renderBody();}
 function renderBody(){const b=$("#d-body");b.innerHTML="";
   if(seg==="topics")b.innerHTML=`<div class="card"><table><tr><th style="width:34%">Тема</th><th>Содержание (конспект)</th></tr>${cur.topics.map(t=>`<tr><td><b>${esc(t[0])}</b></td><td>${esc(t[1])}</td></tr>`).join("")}</table></div>`;
   else if(seg==="cheat")b.innerHTML=`<div class="card"><table><tr><th style="width:34%">Что нужно</th><th>Команды / инструменты</th></tr>${cur.cheatsheet.map(t=>`<tr><td><b>${esc(t[0])}</b></td><td class="mono">${esc(t[1])}</td></tr>`).join("")}</table></div>`;
   else if(seg==="practice"){b.innerHTML=`<div class="card"><h3 style="margin-top:0">Практика — выполняй реально, отмечай (+5 б)</h3>`+cur.practice.map((p,i)=>`<div class="checkline"><div class="cbox ${p._done?'on':''}" onclick="toggleP(${i},this)"></div><div>${esc(p)}</div></div>`).join("")+`</div>`;}
-  else if(seg==="quiz"){b.innerHTML=`<div class="card"><div class="lmeta">Верно / Частично / Неверно → «Проверить». Точный ответ = +10 б.</div><div id="qlist"></div><span class="btn g" onclick="submitQuiz()">Проверить тест</span><span class="btn ghost" onclick="resetQuiz()">Заново</span></div><div id="qres"></div>`;
-    $("#qlist").innerHTML=cur.quiz.map((q,i)=>`<div class="qbox"><div class="qtext">${i+1}. ${esc(q.statement)}</div><div class="opts">
-      <div class="opt" onclick="pick(${i},'y',this)">Верно</div><div class="opt" onclick="pick(${i},'p',this)">Частично</div><div class="opt" onclick="pick(${i},'n',this)">Неверно</div></div></div>`).join("");}
-  else if(seg==="res")b.innerHTML=`<div class="card"><h3 style="margin-top:0">Ресурсы и литература</h3><ul>${cur.resources.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`;
+  else if(seg==="quiz"){b.innerHTML=`<div class="card"><div class="lmeta">Классические: Верно / Частично / Неверно. Новые: выбери один вариант. Точный ответ = +10 б.</div><div id="qlist"></div><span class="btn g" onclick="submitQuiz()">Проверить тест</span><span class="btn ghost" onclick="resetQuiz()">Заново</span></div><div id="qres"></div>`;
+    $("#qlist").innerHTML=cur.quiz.map((q,i)=>{
+      if(q.type==="mc"){
+        return `<div class="qbox"><div class="qtext">${i+1}. ${esc(q.q)}</div><div class="opts" style="flex-direction:column;gap:6px">`+
+          q.opts.map((o,j)=>`<div class="opt" style="text-align:left;flex:none" onclick="pick(${i},'${j}',this)">${String.fromCharCode(65+j)}. ${esc(o)}</div>`).join("")+`</div></div>`;
+      }
+      return `<div class="qbox"><div class="qtext">${i+1}. ${esc(q.statement)}</div><div class="opts">
+      <div class="opt" onclick="pick(${i},'y',this)">Верно</div><div class="opt" onclick="pick(${i},'p',this)">Частично</div><div class="opt" onclick="pick(${i},'n',this)">Неверно</div></div></div>`;
+    }).join("");}
+  else if(seg==="material"){
+    if(!cur.content){b.innerHTML=`<div class="card"><p>Материал для этого урока ещё не загружен.</p></div>`;return;}
+    const c=cur.content;
+    let html=`<div class="card"><h3 style="margin-top:0">📖 Полный текст главы (из учебника)</h3><p class="goal" style="font-style:italic">${esc(c.lead)}</p>`;
+    for(const [title,blocks] of c.sections){
+      html+=`<h3 style="margin:18px 0 8px;color:#8fbcf0">${esc(title)}</h3>`;
+      for(const bl of blocks){
+        if(bl[0]==="p") html+=`<p>${bl[1]}</p>`;
+        else if(bl[0]==="code") html+=`<pre class="mono" style="background:var(--navy);padding:10px;border-radius:8px;overflow-x:auto">${esc(bl[1])}</pre>`;
+        else if(bl[0]==="callout") html+=`<div style="border-left:4px solid ${bl[1][0]==="warn"?"var(--red)":"var(--teal)"};background:var(--card2);padding:10px;border-radius:0 8px 8px 0;margin:8px 0"><b>${bl[1][0]==="warn"?"⚠️":"💡"}</b> ${bl[1][1]}</div>`;
+        else if(bl[0]==="bullets") html+=`<ul>${bl[1].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+      }
+    }
+    html+=`</div>`;
+    b.innerHTML=html;
+  }
+  else if(seg==="res")b.innerHTML=`<div class="card"><h3 style="margin-top:0">Ресурсы и литература</h3><ul>${cur.resources.map(r=>`<li>${esc(r)}</li>`).join("")}</ul><h3>Учебные материалы</h3><p>Полный текст главы — во вкладке «📖 Материал». PDF учебника — в папке проекта на ПК.</p></div>`;
 }
 function pick(i,k,el){answers[i]=k;el.parentElement.querySelectorAll(".opt").forEach(o=>o.classList.remove("sel"));el.classList.add("sel");}
 async function toggleP(i,el){await api("/api/practice?id="+cur.id+"&idx="+i);el.classList.toggle("on");loadHome();}
@@ -160,7 +182,14 @@ async function submitQuiz(){
   const r=await api("/api/submit?id="+cur.id+"&a="+encodeURIComponent(astr));
   const ok=r.results.filter(x=>x.correct).length;
   $("#qres").innerHTML=`<div class="card"><div class="score-big">${ok}/${cur.quiz.length}</div><div class="lmeta" style="text-align:center">+${r.earned} баллов</div><div class="bar" style="margin:10px 0"><i style="width:${Math.round(100*ok/cur.quiz.length)}%"></i></div></div>`+
-    r.results.map(x=>`<div class="qbox"><div class="qtext">${x.correct?"✅":"❌"} ${x.i+1}. ${esc(cur.quiz[x.i].statement)}</div><div class="lmeta"><b>Эталон: ${esc(x.verdict)}.</b> ${esc(x.explanation)}</div></div>`).join("");
+    r.results.map(x=>{
+      const q=cur.quiz[x.i];
+      if(q.type==="mc"){
+        const correctIdx=q.__ans!==undefined?q.__ans:-1;
+        return `<div class="qbox"><div class="qtext">${x.correct?"✅":"❌"} ${x.i+1}. ${esc(q.q)}</div><div class="lmeta"><b>Правильный ответ: ${String.fromCharCode(65+x.ans)})</b> ${esc(q.opts[x.ans])}. ${esc(x.why)}</div></div>`;
+      }
+      return `<div class="qbox"><div class="qtext">${x.correct?"✅":"❌"} ${x.i+1}. ${esc(q.statement)}</div><div class="lmeta"><b>Эталон: ${esc(x.verdict)}.</b> ${esc(x.explanation)}</div></div>`;
+    }).join("");
   $("#qlist").innerHTML=""; loadHome(); window.scrollTo({top:0});
 }
 function resetQuiz(){answers={};renderBody();}

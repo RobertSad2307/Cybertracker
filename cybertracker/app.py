@@ -8,10 +8,17 @@ PORT = int(os.environ.get("PORT", "8010"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, "progress.db")
 DATA_PATH = os.path.join(HERE, "lessons_db.json")
+CONTENT_PATH = os.path.join(HERE, "lesson_content.json")
 AUTH_PATH = os.path.join(HERE, "auth.json")
 
 with open(DATA_PATH, encoding="utf-8") as f:
     LESSONS = json.load(f)
+
+try:
+    with open(CONTENT_PATH, encoding="utf-8") as f:
+        LESSON_CONTENT = json.load(f)
+except Exception:
+    LESSON_CONTENT = {}
 
 # ---------- auth ----------
 def _hash(pw, salt):
@@ -107,7 +114,8 @@ def set_state(key, val):
 YES_PREFIX = ("верно",)
 NEG_PREFIX = ("неверно", "опасное", "зависит")
 
-def score_key(verdict, key):
+def score_tf(verdict, key):
+    """Оценка классического верно/частично/неверно."""
     v = (verdict or "").strip().lower()
     if v.startswith(NEG_PREFIX):
         return key == "n"
@@ -115,12 +123,25 @@ def score_key(verdict, key):
         return key == "y"
     return key == "p"
 
+def score_mc(ans, key):
+    """Оценка MC: key — индекс выбранного варианта или '-' если пропущен."""
+    try:
+        return int(key) == ans
+    except (ValueError, TypeError):
+        return False
+
+def question_correct(q, key):
+    """Универсальная оценка любого типа вопроса."""
+    if q.get("type") == "mc":
+        return score_mc(q["ans"], key)
+    return score_tf(q["verdict"], key)
+
 def lesson_points(L):
     st = get_state()
     quiz = st["quiz"].get(str(L["id"]), [])
     correct = 0
     for i, q in enumerate(L["quiz"]):
-        if i < len(quiz) and score_key(q["verdict"], quiz[i]):
+        if i < len(quiz) and question_correct(q, quiz[i]):
             correct += 1
     pts = correct * 10
     prac = st["practice"].get(str(L["id"]), [])
@@ -215,13 +236,21 @@ class H(BaseHTTPRequestHandler):
             prac_out = []
             for i, p in enumerate(L["practice"]):
                 prac_out.append({"text": p, "done": i in prac})
-            # quiz WITHOUT answers
-            quiz_out = [{"statement": x["statement"]} for x in L["quiz"]]
+            # quiz: tf questions без ответов; mc questions с opts, без ans
+            quiz_out = []
+            for x in L["quiz"]:
+                if x.get("type") == "mc":
+                    quiz_out.append({"type": "mc", "q": x["q"], "opts": x["opts"]})
+                else:
+                    quiz_out.append({"type": "tf", "statement": x["statement"]})
+            # полный текст главы из учебника (если есть)
+            content = LESSON_CONTENT.get(str(lid))
             self.send_json({
                 "id": L["id"], "module": L["module"], "module_name": L["module_name"],
                 "title": L["title"], "time": L.get("time", ""), "goal": L.get("goal", ""),
                 "topics": L["topics"], "cheatsheet": L["cheatsheet"],
                 "practice": prac_out, "quiz": quiz_out, "resources": L["resources"],
+                "content": content,
             })
         elif route == "/api/submit":
             lid = int((q.get("id") or ["0"])[0])
@@ -238,17 +267,24 @@ class H(BaseHTTPRequestHandler):
             earned = 0
             for i, question in enumerate(L["quiz"]):
                 key = keys[i] if i < len(keys) else "-"
-                correct = score_key(question["verdict"], key)
-                results.append({"i": i, "correct": correct,
-                                "verdict": question["verdict"],
-                                "explanation": question["explanation"]})
-                if correct and (i >= len(best) or best[i] != "y" and not score_key(question["verdict"], best[i])):
+                correct = question_correct(question, key)
+                if question.get("type") == "mc":
+                    results.append({"i": i, "correct": correct,
+                                    "type": "mc",
+                                    "ans": question["ans"],
+                                    "why": question["why"]})
+                else:
+                    results.append({"i": i, "correct": correct,
+                                    "type": "tf",
+                                    "verdict": question["verdict"],
+                                    "explanation": question["explanation"]})
+                if correct and (i >= len(best) or not question_correct(question, best[i])):
                     # record won
                     while len(best) <= i:
                         best.append("-")
                     best[i] = key
             # award: count newly-correct vs previous
-            old_correct = sum(1 for i, qq in enumerate(L["quiz"]) if i < len(prev) and score_key(qq["verdict"], prev[i]))
+            old_correct = sum(1 for i, qq in enumerate(L["quiz"]) if i < len(prev) and question_correct(qq, prev[i]))
             new_correct = sum(1 for r in results if r["correct"])
             earned = max(0, (new_correct - old_correct)) * 10
             set_state("quiz", json.dumps({**st["quiz"], str(lid): best}))
